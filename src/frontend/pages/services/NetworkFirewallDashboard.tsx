@@ -12,6 +12,7 @@ import {
 } from "@cloudscape-design/components";
 import {
   useNfwFirewalls,
+  useNfwFirewallDetail,
   useNfwCreateFirewall,
   useNfwDeleteFirewall,
   useNfwDeleteProtection,
@@ -35,6 +36,14 @@ import { useToast } from "../../components/Toast";
 import ResourceTable from "../../components/ResourceTable";
 import DeleteButton from "../../components/DeleteButton";
 
+interface FirewallSettings {
+  deleteProtection: boolean;
+  policyProtection: boolean;
+  subnetProtection: boolean;
+  azProtection: boolean;
+  description: string;
+}
+
 function FirewallsTab() {
   const { showToast } = useToast();
   const { data, isLoading } = useNfwFirewalls();
@@ -57,11 +66,7 @@ function FirewallsTab() {
   const [subnets, setSubnets] = useState("");
   const [policyArn, setPolicyArn] = useState("");
   const [settingsFor, setSettingsFor] = useState<any>(null);
-  const [deleteProt, setDeleteProt] = useState(false);
-  const [policyProt, setPolicyProt] = useState(false);
-  const [subnetProt, setSubnetProt] = useState(false);
-  const [azProt, setAzProt] = useState(false);
-  const [description, setDescription] = useState("");
+  const [edits, setEdits] = useState<Partial<FirewallSettings>>({});
   const [analysisText, setAnalysisText] = useState("");
   const [assocSubnets, setAssocSubnets] = useState("");
   const [disassocSubnets, setDisassocSubnets] = useState("");
@@ -69,6 +74,19 @@ function FirewallsTab() {
   const [loggingText, setLoggingText] = useState("");
 
   const firewalls: any[] = data?.firewalls || [];
+
+  const { data: detail } = useNfwFirewallDetail(settingsFor && { arn: settingsFor.arn });
+  const current = detail?.firewall;
+  // Edits sit on top of the loaded values, so a refetch never discards what the user changed.
+  const settings: FirewallSettings = {
+    deleteProtection: !!current?.DeleteProtection,
+    policyProtection: !!current?.FirewallPolicyChangeProtection,
+    subnetProtection: !!current?.SubnetChangeProtection,
+    azProtection: !!current?.AvailabilityZoneChangeProtection,
+    description: current?.Description || "",
+    ...edits,
+  };
+  const edit = (change: Partial<FirewallSettings>) => setEdits((prev) => ({ ...prev, ...change }));
 
   const doCreate = async () => {
     try {
@@ -101,11 +119,11 @@ function FirewallsTab() {
   const doProtections = async () => {
     const ref = { arn: settingsFor.arn };
     try {
-      await deleteProtection.mutateAsync({ ...ref, enabled: deleteProt });
-      await policyProtection.mutateAsync({ ...ref, enabled: policyProt });
-      await subnetProtection.mutateAsync({ ...ref, enabled: subnetProt });
-      await azProtection.mutateAsync({ ...ref, enabled: azProt });
-      await updateDescription.mutateAsync({ ...ref, description });
+      await deleteProtection.mutateAsync({ ...ref, enabled: settings.deleteProtection });
+      await policyProtection.mutateAsync({ ...ref, enabled: settings.policyProtection });
+      await subnetProtection.mutateAsync({ ...ref, enabled: settings.subnetProtection });
+      await azProtection.mutateAsync({ ...ref, enabled: settings.azProtection });
+      await updateDescription.mutateAsync({ ...ref, description: settings.description });
       if (analysisText.trim()) {
         await analysis.mutateAsync({ ...ref, analysisSettings: analysisText });
       }
@@ -175,7 +193,7 @@ function FirewallsTab() {
                   ariaLabel={`Configure ${f.arn}`}
                   onClick={() => {
                     setSettingsFor(f);
-                    setDescription("");
+                    setEdits({});
                     setAnalysisText("");
                   }}
                 >
@@ -221,20 +239,20 @@ function FirewallsTab() {
         header={`Configure ${settingsFor?.name ?? ""}`}
       >
         <SpaceBetween size="m">
-          <Toggle checked={deleteProt} onChange={({ detail }) => setDeleteProt(detail.checked)}>
+          <Toggle disabled={!current} checked={settings.deleteProtection} onChange={({ detail }) => edit({ deleteProtection: detail.checked })}>
             Delete protection
           </Toggle>
-          <Toggle checked={policyProt} onChange={({ detail }) => setPolicyProt(detail.checked)}>
+          <Toggle disabled={!current} checked={settings.policyProtection} onChange={({ detail }) => edit({ policyProtection: detail.checked })}>
             Firewall policy change protection
           </Toggle>
-          <Toggle checked={subnetProt} onChange={({ detail }) => setSubnetProt(detail.checked)}>
+          <Toggle disabled={!current} checked={settings.subnetProtection} onChange={({ detail }) => edit({ subnetProtection: detail.checked })}>
             Subnet change protection
           </Toggle>
-          <Toggle checked={azProt} onChange={({ detail }) => setAzProt(detail.checked)}>
+          <Toggle disabled={!current} checked={settings.azProtection} onChange={({ detail }) => edit({ azProtection: detail.checked })}>
             Availability zone change protection
           </Toggle>
           <FormField label="Description">
-            <Input value={description} onChange={({ detail }) => setDescription(detail.value)} />
+            <Input disabled={!current} value={settings.description} onChange={({ detail }) => edit({ description: detail.value })} />
           </FormField>
           <FormField label="Analysis settings (JSON, optional)">
             <Textarea value={analysisText} onChange={({ detail }) => setAnalysisText(detail.value)} rows={3} />
@@ -263,7 +281,7 @@ function FirewallsTab() {
           <Button onClick={doLogging}>Update logging</Button>
           <SpaceBetween size="xs" direction="horizontal">
             <Button variant="link" onClick={() => setSettingsFor(null)}>Cancel</Button>
-            <Button variant="primary" onClick={doProtections} loading={deleteProtection.isPending}>Save</Button>
+            <Button variant="primary" onClick={doProtections} disabled={!current} loading={deleteProtection.isPending}>Save</Button>
           </SpaceBetween>
         </SpaceBetween>
       </Modal>
@@ -375,7 +393,7 @@ function RuleGroupsTab() {
         type,
         capacity,
         ruleGroup: rules.trim()
-          ? JSON.stringify({ rulesSource: { rulesString: rules } })
+          ? JSON.stringify({ RulesSource: { RulesString: rules } })
           : undefined,
       });
       setShowCreate(false);

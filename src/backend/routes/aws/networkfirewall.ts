@@ -72,12 +72,19 @@ const updateFirewallCommands: Record<string, any> = {
   description: UpdateFirewallDescriptionCommand,
 };
 
+const protectionFields: Record<string, string> = {
+  "delete-protection": "DeleteProtection",
+  "policy-change-protection": "FirewallPolicyChangeProtection",
+  "subnet-change-protection": "SubnetChangeProtection",
+  "az-change-protection": "AvailabilityZoneChangeProtection",
+};
+
 const protectionRoute = (kind: string, enabledFlag: boolean) => async (c: Context) => {
   const b = await body(c);
   const ref = firewallRef(b);
   if (!hasRef(ref)) return badRequest(c, "arn or name is required");
   const Cmd = updateFirewallCommands[kind];
-  const input: any = enabledFlag ? { ...ref, Enabled: !!b.enabled } : { ...ref };
+  const input: any = enabledFlag ? { ...ref, [protectionFields[kind]]: !!b.enabled } : { ...ref };
   if (kind === "description") input.Description = b.description === undefined ? "" : b.description;
   const res: any = await getClient().send(new Cmd(input));
   return c.json({ firewallArn: res?.FirewallArn, updateToken: res?.UpdateToken });
@@ -118,7 +125,7 @@ router.get("/firewalls", async (c: Context) => {
   const res: any = await getClient().send(new ListFirewallsCommand({}));
   const firewalls = (res?.Firewalls || []).map((f: any) => ({
     name: f.FirewallName || null,
-    arn: f.Arn,
+    arn: f.FirewallArn,
     policyArn: f.FirewallPolicyArn || null,
     vpcId: f.VpcId || null,
     subnetMappings: f.SubnetMappings || [],

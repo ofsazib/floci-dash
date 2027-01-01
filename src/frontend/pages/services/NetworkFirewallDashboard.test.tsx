@@ -29,6 +29,7 @@ function textareaInDialog(): HTMLTextAreaElement {
 }
 
 const mockFirewalls = vi.fn();
+const mockFirewallDetail = vi.fn();
 const mockPolicies = vi.fn();
 const mockRuleGroups = vi.fn();
 const mockCreateFW = vi.fn(() => Promise.resolve({}));
@@ -51,7 +52,7 @@ const mockShowToast = vi.fn();
 
 vi.mock("../../hooks/useNetworkFirewall", () => ({
   useNfwFirewalls: (...args: any[]) => mockFirewalls(...args),
-  useNfwFirewallDetail: () => ({ data: undefined }),
+  useNfwFirewallDetail: (...args: any[]) => mockFirewallDetail(...args),
   useNfwCreateFirewall: () => ({ mutateAsync: mockCreateFW, isPending: false }),
   useNfwDeleteFirewall: () => ({ mutateAsync: mockDeleteFW, isPending: false }),
   useNfwDeleteProtection: () => ({ mutateAsync: mockDeleteProt, isPending: false }),
@@ -88,8 +89,8 @@ vi.mock("@cloudscape-design/components", async (orig) => {
   const actual: any = await orig();
   return {
     ...actual,
-    Toggle: ({ checked, onChange, children }: any) => (
-      <button data-testid={`toggle-${checked}-${children}`} onClick={() => onChange?.({ detail: { checked: !checked } })}>
+    Toggle: ({ checked, disabled, onChange, children }: any) => (
+      <button disabled={disabled} data-testid={`toggle-${checked}-${children}`} onClick={() => onChange?.({ detail: { checked: !checked } })}>
         {children}
       </button>
     ),
@@ -108,6 +109,7 @@ const fw = {
 
 function setupAll() {
   mockFirewalls.mockReturnValue({ data: { firewalls: [fw, {}], total: 2 }, isLoading: false });
+  mockFirewallDetail.mockReturnValue({ data: { firewall: {} } });
   mockPolicies.mockReturnValue({ data: { policies: [{ name: "pol", arn: "arn:pol" }, {}], total: 2 }, isLoading: false });
   mockRuleGroups.mockReturnValue({
     data: { ruleGroups: [{ name: "grp", arn: "arn:grp", type: "STATEFUL" }, {}], total: 2 },
@@ -187,6 +189,42 @@ describe("NetworkFirewallDashboard — Firewalls tab", () => {
     expect(mockUpdateDesc).toHaveBeenCalledWith({ arn: "arn:fw", description: "updated" });
     expect(mockAnalysis).toHaveBeenCalledWith({ arn: "arn:fw", analysisSettings: "{}" });
     expect(mockShowToast).toHaveBeenCalledWith("success", "Firewall settings saved");
+  });
+
+  it("opens with the firewall's current settings and keeps the ones left alone", async () => {
+    mockFirewallDetail.mockReturnValue({
+      data: {
+        firewall: {
+          DeleteProtection: true,
+          FirewallPolicyChangeProtection: true,
+          SubnetChangeProtection: true,
+          AvailabilityZoneChangeProtection: false,
+          Description: "edge firewall",
+        },
+      },
+    });
+    const user = userEvent.setup();
+    render(<NetworkFirewallDashboard />, { wrapper: createWrapper() });
+    await user.click(await screen.findByRole("button", { name: `Configure arn:fw` }));
+    expect(mockFirewallDetail).toHaveBeenLastCalledWith({ arn: "arn:fw" });
+    expect((screen.getByLabelText("Description") as HTMLInputElement).value).toBe("edge firewall");
+    fireEvent.click(screen.getByTestId("toggle-true-Delete protection"));
+    await clickInDialog(user, "Save");
+    await waitFor(() => expect(mockUpdateDesc).toHaveBeenCalledWith({ arn: "arn:fw", description: "edge firewall" }));
+    expect(mockDeleteProt).toHaveBeenCalledWith({ arn: "arn:fw", enabled: false });
+    expect(mockPolicyProt).toHaveBeenCalledWith({ arn: "arn:fw", enabled: true });
+    expect(mockSubnetProt).toHaveBeenCalledWith({ arn: "arn:fw", enabled: true });
+    expect(mockAzProt).toHaveBeenCalledWith({ arn: "arn:fw", enabled: false });
+  });
+
+  it("can't save before the current settings have loaded", async () => {
+    mockFirewallDetail.mockReturnValue({ data: undefined });
+    const user = userEvent.setup();
+    render(<NetworkFirewallDashboard />, { wrapper: createWrapper() });
+    await user.click(await screen.findByRole("button", { name: `Configure arn:fw` }));
+    await clickInDialog(user, "Save");
+    expect(mockDeleteProt).not.toHaveBeenCalled();
+    expect((screen.getByTestId("toggle-false-Delete protection") as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("shows generic error toast when a protection save fails", async () => {
@@ -398,7 +436,7 @@ describe("NetworkFirewallDashboard — Rule groups tab", () => {
         name: "grp2",
         type: "STATEFUL",
         capacity: "100",
-        ruleGroup: '{"rulesSource":{"rulesString":"pass all"}}',
+        ruleGroup: '{"RulesSource":{"RulesString":"pass all"}}',
       }),
     );
     expect(mockShowToast).toHaveBeenCalledWith("success", "Rule group created");

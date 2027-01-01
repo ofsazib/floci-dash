@@ -64,7 +64,7 @@ afterEach(() => {
 describe("networkfirewall — firewalls", () => {
   it("GET /firewalls maps and handles sparse/undefined", async () => {
     mockSend.mockResolvedValueOnce({
-      Firewalls: [{ FirewallName: "fw", Arn: "arn:fw", FirewallPolicyArn: "arn:pol", VpcId: "vpc-1", SubnetMappings: [{ SubnetId: "subnet-1" }] }],
+      Firewalls: [{ FirewallName: "fw", FirewallArn: "arn:fw", FirewallPolicyArn: "arn:pol", VpcId: "vpc-1", SubnetMappings: [{ SubnetId: "subnet-1" }] }],
     });
     const b = await (await get("/firewalls")).json();
     expect(b.total).toBe(1);
@@ -114,21 +114,22 @@ describe("networkfirewall — firewalls", () => {
   });
 
   it("protection routes dispatch per kind and validate", async () => {
-    for (const path of [
-      "/firewalls/delete-protection",
-      "/firewalls/policy-change-protection",
-      "/firewalls/subnet-change-protection",
-      "/firewalls/az-change-protection",
+    for (const [path, field] of [
+      ["/firewalls/delete-protection", "DeleteProtection"],
+      ["/firewalls/policy-change-protection", "FirewallPolicyChangeProtection"],
+      ["/firewalls/subnet-change-protection", "SubnetChangeProtection"],
+      ["/firewalls/az-change-protection", "AvailabilityZoneChangeProtection"],
     ]) {
       mockSend.mockResolvedValueOnce({ FirewallArn: "arn:fw", UpdateToken: "tok" });
       const res = await put(path, { name: "fw", enabled: true });
       expect(await res.json()).toEqual({ firewallArn: "arn:fw", updateToken: "tok" });
-      expect(mockSend.mock.calls.at(-1)![0].Enabled).toBe(true);
+      expect(mockSend.mock.calls.at(-1)![0][field]).toBe(true);
       expect((await put(path, {})).status).toBe(400);
     }
     mockSend.mockResolvedValueOnce({ FirewallArn: "arn:fw" });
     const res = await put("/firewalls/delete-protection", { arn: "arn:fw", enabled: false });
     expect(await res.json()).toEqual({ firewallArn: "arn:fw", updateToken: undefined });
+    expect(mockSend.mock.calls.at(-1)![0].DeleteProtection).toBe(false);
   });
 
   it("description route sends empty string when unset", async () => {
@@ -253,12 +254,12 @@ describe("networkfirewall — rule groups", () => {
       name: "g",
       type: "STATEFUL",
       capacity: 100,
-      ruleGroup: '{"rulesSource":{"rulesString":"pass all"}}',
+      ruleGroup: '{"RulesSource":{"RulesString":"pass all"}}',
     });
     expect(res.status).toBe(201);
     expect(mockSend.mock.calls[0][0]).toMatchObject({
       RuleGroupName: "g", Type: "STATEFUL", Capacity: 100,
-      RuleGroup: { rulesSource: { rulesString: "pass all" } },
+      RuleGroup: { RulesSource: { RulesString: "pass all" } },
     });
     expect((await post("/rule-groups", { type: "STATEFUL", capacity: 1 })).status).toBe(400);
     expect((await post("/rule-groups", { name: "g", capacity: 1 })).status).toBe(400);
@@ -295,13 +296,13 @@ describe("networkfirewall — rule groups", () => {
   });
 
   it("GET/PUT/DELETE /rule-groups validate refs", async () => {
-    mockSend.mockResolvedValueOnce({ RuleGroupResponse: {}, RuleGroup: { rulesSource: {} } });
+    mockSend.mockResolvedValueOnce({ RuleGroupResponse: {}, RuleGroup: { RulesSource: {} } });
     const b = await (await get("/rule-groups/detail?name=g")).json();
-    expect(b.ruleGroup).toMatchObject({ rulesSource: {} });
+    expect(b.ruleGroup).toMatchObject({ RulesSource: {} });
     expect((await get("/rule-groups/detail")).status).toBe(400);
 
     mockSend.mockResolvedValueOnce({ RuleGroupResponse: {} });
-    const res = await put("/rule-groups", { arn: "arn:g", ruleGroup: '{"rulesSource":{}}' });
+    const res = await put("/rule-groups", { arn: "arn:g", ruleGroup: '{"RulesSource":{}}' });
     expect(await res.json()).toEqual({ ruleGroupResponse: {} });
     expect((await put("/rule-groups", {})).status).toBe(400);
     expect((await put("/rule-groups", { arn: "arn:g", ruleGroup: "{bad" })).status).toBe(400);
