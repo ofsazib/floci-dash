@@ -13,7 +13,7 @@ export function useSecret(id: string | null) {
     queryKey: ["aws", "secretsmanager", "secrets", id],
     queryFn: () =>
       api<{ secret: any; versions: any[]; versionIdsToStages: Record<string, string[]> }>(
-        `/aws/secretsmanager/secrets/${id}`
+        `/aws/secretsmanager/secrets/${encodeURIComponent(id!)}`
       ),
     enabled: !!id,
   });
@@ -24,7 +24,7 @@ export function useSecretValue(id: string | null, versionId?: string) {
     queryKey: ["aws", "secretsmanager", "secrets", id, "value", versionId],
     queryFn: () =>
       api<{ name: string; versionId: string; secretString: string; secretBinary: string; versionStages: string[] }>(
-        `/aws/secretsmanager/secrets/${id}/value${versionId ? `?versionId=${versionId}` : ""}`
+        `/aws/secretsmanager/secrets/${encodeURIComponent(id!)}/value${versionId ? `?versionId=${versionId}` : ""}`
       ),
     enabled: !!id,
   });
@@ -43,7 +43,7 @@ export function useUpdateSecret() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, ...body }: any) =>
-      api(`/aws/secretsmanager/secrets/${id}`, { method: "PUT", body: JSON.stringify(body) }),
+      api(`/aws/secretsmanager/secrets/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(body) }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["aws", "secretsmanager", "secrets"] }),
   });
 }
@@ -52,7 +52,7 @@ export function useDeleteSecret() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, force }: { id: string; force?: boolean }) =>
-      api(`/aws/secretsmanager/secrets/${id}?force=${force ? "true" : "false"}`, { method: "DELETE" }),
+      api(`/aws/secretsmanager/secrets/${encodeURIComponent(id)}?force=${force ? "true" : "false"}`, { method: "DELETE" }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["aws", "secretsmanager", "secrets"] }),
   });
 }
@@ -61,7 +61,7 @@ export function useRestoreSecret() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) =>
-      api(`/aws/secretsmanager/secrets/${id}/restore`, { method: "POST" }),
+      api(`/aws/secretsmanager/secrets/${encodeURIComponent(id)}/restore`, { method: "POST" }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["aws", "secretsmanager", "secrets"] }),
   });
 }
@@ -70,7 +70,7 @@ export function useRotateSecret() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, ...body }: any) =>
-      api(`/aws/secretsmanager/secrets/${id}/rotate`, { method: "POST", body: JSON.stringify(body) }),
+      api(`/aws/secretsmanager/secrets/${encodeURIComponent(id)}/rotate`, { method: "POST", body: JSON.stringify(body) }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["aws", "secretsmanager", "secrets"] }),
   });
 }
@@ -79,7 +79,7 @@ export function usePutSecretValue() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, ...body }: any) =>
-      api(`/aws/secretsmanager/secrets/${id}/value`, { method: "POST", body: JSON.stringify(body) }),
+      api(`/aws/secretsmanager/secrets/${encodeURIComponent(id)}/value`, { method: "POST", body: JSON.stringify(body) }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["aws", "secretsmanager", "secrets"] }),
   });
 }

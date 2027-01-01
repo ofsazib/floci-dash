@@ -328,3 +328,31 @@ describe("secrets rotation/replication/policy hooks (E.9 batch 2)", () => {
     });
   });
 });
+
+// ─── NAMES WITH A SLASH ──────────────────────────────────
+
+describe("secret names with a slash", () => {
+  const encoded = "/aws/secretsmanager/secrets/app%2Fdb";
+
+  it.each<[string, () => unknown, string]>([
+    ["useSecret", () => useSecret("app/db"), encoded],
+    ["useSecretValue", () => useSecretValue("app/db", "v2"), `${encoded}/value?versionId=v2`],
+  ])("%s encodes the name", async (_hook, query, url) => {
+    mockApi.mockResolvedValueOnce({});
+    renderHook(query, { wrapper: createWrapper() });
+    await waitFor(() => expect(mockApi).toHaveBeenCalledWith(url));
+  });
+
+  it.each<[string, () => { mutateAsync: (input: any) => Promise<any> }, any, string]>([
+    ["useUpdateSecret", useUpdateSecret, { id: "app/db" }, encoded],
+    ["useDeleteSecret", useDeleteSecret, { id: "app/db" }, `${encoded}?force=false`],
+    ["useRestoreSecret", useRestoreSecret, "app/db", `${encoded}/restore`],
+    ["useRotateSecret", useRotateSecret, { id: "app/db" }, `${encoded}/rotate`],
+    ["usePutSecretValue", usePutSecretValue, { id: "app/db" }, `${encoded}/value`],
+  ])("%s encodes the name", async (_hook, useMutationHook, input, url) => {
+    mockApi.mockResolvedValueOnce({});
+    const { result } = renderHook(() => useMutationHook(), { wrapper: createWrapper() });
+    await result.current.mutateAsync(input);
+    expect(mockApi).toHaveBeenCalledWith(url, expect.anything());
+  });
+});
