@@ -53,9 +53,14 @@ describe("Organizations query hooks", () => {
     expect(mockApi).toHaveBeenCalledWith("/aws/organizations");
   });
 
+  it("useOrgRoots waits until there is an organization", () => {
+    renderHook(() => useOrgRoots(false), { wrapper: createWrapper() });
+    expect(mockApi).not.toHaveBeenCalled();
+  });
+
   it("useOrgRoots calls correct URL", async () => {
     mockApi.mockResolvedValueOnce({ roots: [], total: 0 });
-    const { result } = renderHook(() => useOrgRoots(), { wrapper: createWrapper() });
+    const { result } = renderHook(() => useOrgRoots(true), { wrapper: createWrapper() });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(mockApi).toHaveBeenCalledWith("/aws/organizations/roots");
   });

@@ -81,10 +81,11 @@ export function useEnableAllFeatures() {
 
 // ── Roots ────────────────────────────────────────────────
 
-export function useOrgRoots() {
+export function useOrgRoots(hasOrganization: boolean) {
   return useQuery<{ roots: OrgRoot[]; total: number }>({
     queryKey: ["aws", "org", "roots"],
     queryFn: () => api("/aws/organizations/roots"),
+    enabled: hasOrganization,
   });
 }
 
