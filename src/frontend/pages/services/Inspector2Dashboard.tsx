@@ -74,6 +74,9 @@ export default function Inspector2Dashboard() {
             label: `Delegated admins (${delegated.length})`,
             content: (
               <SpaceBetween size="m">
+                {delegatedQuery.data?.unavailable && (
+                  <Alert type="info">{delegatedQuery.data.unavailable}</Alert>
+                )}
                 <ResourceTable
                   resourceName="delegated admin"
                   headerTitle="Delegated admins"
@@ -119,6 +122,8 @@ export default function Inspector2Dashboard() {
                 <SpaceBetween size="m">
                   {orgConfigQuery.isLoading ? (
                     <Box>Loading…</Box>
+                  ) : orgConfigQuery.data?.unavailable ? (
+                    <Alert type="info">{orgConfigQuery.data.unavailable}</Alert>
                   ) : autoEnable ? (
                     <SpaceBetween size="xs">
                       {Object.entries(autoEnable).map(([key, value]) => (
@@ -131,6 +136,7 @@ export default function Inspector2Dashboard() {
                     <Box variant="p">No organization configuration found.</Box>
                   )}
                   <Button
+                    disabled={!!orgConfigQuery.data?.unavailable}
                     loading={updateOrgConfig.isPending}
                     onClick={() =>
                       wrap(

@@ -16,16 +16,27 @@ import {
 const router = new Hono();
 const getClient = () => create(Inspector2Client);
 
+// Floci refuses these calls until an organization and a delegated
+// administrator are set up. The page shows the reason instead of an error.
+function setupNeeded(err: any): string {
+  if (err?.name === "AccessDeniedException") return err.message;
+  throw err;
+}
+
 // ── Delegated admin accounts ─────────────────────────────
 
 router.get("/delegated-admins", async (c: Context) => {
-  const result: any = await getClient().send(
-    new ListDelegatedAdminAccountsCommand({})
-  );
-  return c.json({
-    delegatedAdminAccounts: result.delegatedAdminAccounts || [],
-    total: result.delegatedAdminAccounts?.length || 0,
-  });
+  try {
+    const result: any = await getClient().send(
+      new ListDelegatedAdminAccountsCommand({})
+    );
+    return c.json({
+      delegatedAdminAccounts: result.delegatedAdminAccounts || [],
+      total: result.delegatedAdminAccounts?.length || 0,
+    });
+  } catch (err: any) {
+    return c.json({ delegatedAdminAccounts: [], total: 0, unavailable: setupNeeded(err) });
+  }
 });
 
 router.post("/delegated-admins/enable", async (c: Context) => {
@@ -75,12 +86,16 @@ router.post("/enable", async (c: Context) => {
 // ── Organization configuration ───────────────────────────
 
 router.get("/organization-configuration", async (c: Context) => {
-  const result: any = await getClient().send(
-    new DescribeOrganizationConfigurationCommand({})
-  );
-  // The SDK returns autoEnable at the top level of the response; the route
-  // surfaces it as organizationConfiguration for the frontend.
-  return c.json({ organizationConfiguration: result.autoEnable || null });
+  try {
+    const result: any = await getClient().send(
+      new DescribeOrganizationConfigurationCommand({})
+    );
+    // The SDK returns autoEnable at the top level of the response; the route
+    // surfaces it as organizationConfiguration for the frontend.
+    return c.json({ organizationConfiguration: result.autoEnable || null });
+  } catch (err: any) {
+    return c.json({ organizationConfiguration: null, unavailable: setupNeeded(err) });
+  }
 });
 
 router.put("/organization-configuration", async (c: Context) => {

@@ -211,3 +211,23 @@ describe("Inspector2Dashboard — organization tab", () => {
     await waitFor(() => expect(screen.getByText("Request failed")).toBeTruthy());
   });
 });
+
+describe("Inspector2Dashboard — before Inspector is set up", () => {
+  it("shows why admins and the org configuration are unavailable", async () => {
+    const user = userEvent.setup();
+    mockHooks.useI2DelegatedAdmins.mockReturnValue({
+      ...listQuery("delegatedAdminAccounts", []),
+      data: { delegatedAdminAccounts: [], total: 0, unavailable: "No organization" },
+    });
+    mockHooks.useI2OrgConfiguration.mockReturnValue({
+      data: { organizationConfiguration: null, unavailable: "Not the administrator" },
+      isLoading: false,
+    });
+    render(<Inspector2Dashboard />, { wrapper: createWrapper() });
+    expect(screen.getByText("No organization")).toBeTruthy();
+    await user.click(screen.getByRole("tab", { name: /^Organization/ }));
+    expect(await screen.findByText("Not the administrator")).toBeTruthy();
+    const refresh = screen.getByRole("button", { name: /Refresh configuration/i }) as HTMLButtonElement;
+    expect(refresh.disabled).toBe(true);
+  });
+});
