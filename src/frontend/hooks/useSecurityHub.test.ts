@@ -280,3 +280,16 @@ describe("useShAssociations", () => {
     });
   });
 });
+
+describe("after enabling Security Hub", () => {
+  it("loads the policies again", async () => {
+    mockApi.mockResolvedValue({});
+    const { result } = renderHook(() => ({ policies: useShPolicies(), enable: useShEnableHub() }), {
+      wrapper: createWrapper(),
+    });
+    await waitFor(() => expect(result.current.policies.isSuccess).toBe(true));
+    mockApi.mockClear();
+    await result.current.enable.mutateAsync(undefined);
+    await waitFor(() => expect(mockApi).toHaveBeenCalledWith("/aws/securityhub/configuration-policies"));
+  });
+});

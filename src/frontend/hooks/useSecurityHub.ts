@@ -17,6 +17,7 @@ export interface ShOrgConfiguration {
   autoEnable: boolean;
   autoEnableStandards?: string;
   organizationConfiguration?: { configurationType?: string; status?: string } | null;
+  unavailable?: string;
 }
 
 export interface ShAggregator {
@@ -68,7 +69,7 @@ export function useShEnableHub() {
         method: "POST",
         body: JSON.stringify({ controlFindingGenerator }),
       }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["aws", "securityhub", "hub"] }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["aws", "securityhub"] }),
   });
 }
 
@@ -88,7 +89,7 @@ export function useShAdminAccounts() {
   return useQuery({
     queryKey: ["aws", "securityhub", "admins"],
     queryFn: () =>
-      api<{ adminAccounts: ShAdminAccount[]; feature?: string }>(
+      api<{ adminAccounts: ShAdminAccount[]; feature?: string; unavailable?: string }>(
         "/aws/securityhub/organization/admins"
       ),
   });
@@ -191,7 +192,7 @@ export function useShPolicies() {
   return useQuery({
     queryKey: ["aws", "securityhub", "policies"],
     queryFn: () =>
-      api<{ configurationPolicySummaries: ShPolicySummary[]; nextToken?: string }>(
+      api<{ configurationPolicySummaries: ShPolicySummary[]; nextToken?: string; unavailable?: string }>(
         "/aws/securityhub/configuration-policies"
       ),
   });

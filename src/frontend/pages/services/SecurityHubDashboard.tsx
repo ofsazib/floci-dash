@@ -169,6 +169,9 @@ export default function SecurityHubDashboard() {
             label: `Organization (${admins.length})`,
             content: (
               <SpaceBetween size="m">
+                {adminsQuery.data?.unavailable && (
+                  <Alert type="info">{adminsQuery.data.unavailable}</Alert>
+                )}
                 <ResourceTable
                   resourceName="delegated admin"
                   headerTitle="Delegated administrators"
@@ -185,6 +188,8 @@ export default function SecurityHubDashboard() {
                   <SpaceBetween size="m">
                     {orgConfigQuery.isLoading ? (
                       <Box>Loading…</Box>
+                    ) : orgConfig?.unavailable ? (
+                      <Alert type="info">{orgConfig.unavailable}</Alert>
                     ) : (
                       <SpaceBetween size="xs">
                         <Box>Configuration type: {orgConfig?.organizationConfiguration?.configurationType}</Box>
@@ -196,6 +201,7 @@ export default function SecurityHubDashboard() {
                       Auto-enable new member accounts
                     </Toggle>
                     <Button
+                      disabled={!!orgConfig?.unavailable}
                       loading={updateOrgConfig.isPending}
                       onClick={() =>
                         wrap(
@@ -264,6 +270,9 @@ export default function SecurityHubDashboard() {
             label: `Configuration policies (${policies.length})`,
             content: (
               <SpaceBetween size="m">
+                {policiesQuery.data?.unavailable && (
+                  <Alert type="info">{policiesQuery.data.unavailable}</Alert>
+                )}
                 <ResourceTable
                   resourceName="configuration policy"
                   headerTitle="Configuration policies"

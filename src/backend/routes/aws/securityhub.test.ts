@@ -541,3 +541,34 @@ describe("configuration policy associations", () => {
     expect(json.configurationPolicyAssociationSummaries).toEqual([]);
   });
 });
+
+describe("before Security Hub is set up", () => {
+  const list = () => post("/associations/list");
+
+  it.each([
+    ["admins", () => get("/organization/admins"), "InvalidAccessException", { adminAccounts: [] }],
+    [
+      "configuration",
+      () => get("/organization/configuration"),
+      "ResourceNotFoundException",
+      { autoEnable: false, organizationConfiguration: null },
+    ],
+    [
+      "policies",
+      () => get("/configuration-policies"),
+      "ResourceNotFoundException",
+      { configurationPolicySummaries: [] },
+    ],
+    ["associations", list, "InvalidAccessException", { configurationPolicyAssociationSummaries: [] }],
+  ])("%s returns the reason instead of failing", async (_name, request, name, empty) => {
+    mockSend.mockRejectedValueOnce(Object.assign(new Error("not set up"), { name }));
+    const res = await request();
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ...empty, unavailable: "not set up" });
+  });
+
+  it("still fails on other errors", async () => {
+    mockSend.mockRejectedValueOnce(Object.assign(new Error("boom"), { name: "ServiceError" }));
+    expect((await list()).status).toBe(500);
+  });
+});
