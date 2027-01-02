@@ -119,3 +119,17 @@ describe("useMcCreateMember", () => {
     });
   });
 });
+
+describe("after enabling an administrator", () => {
+  it("loads the org configuration again", async () => {
+    mockApi.mockResolvedValue({});
+    const { result } = renderHook(
+      () => ({ config: useMcOrgConfiguration(), enableAdmin: useMcEnableAdmin() }),
+      { wrapper: createWrapper() }
+    );
+    await waitFor(() => expect(result.current.config.isSuccess).toBe(true));
+    mockApi.mockClear();
+    await result.current.enableAdmin.mutateAsync("000000000000");
+    await waitFor(() => expect(mockApi).toHaveBeenCalledWith("/aws/macie2/organization/configuration"));
+  });
+});

@@ -55,15 +55,14 @@ export function useMcEnableAdmin() {
         method: "POST",
         body: JSON.stringify({ accountId }),
       }),
-    onSuccess: () =>
-      qc.invalidateQueries({ queryKey: ["aws", "macie2", "admins"] }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["aws", "macie2"] }),
   });
 }
 
 export function useMcOrgConfiguration() {
   return useQuery({
     queryKey: ["aws", "macie2", "org-configuration"],
-    queryFn: () => api<{ autoEnable: boolean }>("/aws/macie2/organization/configuration"),
+    queryFn: () => api<{ autoEnable: boolean; unavailable?: string }>("/aws/macie2/organization/configuration"),
   });
 }
 
@@ -84,7 +83,7 @@ export function useMcMembers(onlyAssociated?: boolean) {
   return useQuery({
     queryKey: ["aws", "macie2", "members", onlyAssociated ?? false],
     queryFn: () =>
-      api<{ members: McMember[]; nextToken?: string }>(
+      api<{ members: McMember[]; nextToken?: string; unavailable?: string }>(
         `/aws/macie2/members${onlyAssociated ? "?onlyAssociated=true" : ""}`
       ),
   });
