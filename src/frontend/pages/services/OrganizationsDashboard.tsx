@@ -27,11 +27,11 @@ const SECTION_TITLES = { accounts: "AWS accounts", policies: "Policies", setting
 export function OrganizationsDashboard() {
   const { showToast } = useToast();
   const org = useOrg();
-  const roots = useOrgRoots();
+  const orgData = org.data?.organization ?? null;
+  const roots = useOrgRoots(!!orgData);
   const createOrg = useCreateOrg();
   const [view, setView] = useState<View>({ name: "accounts" });
 
-  const orgData = org.data?.organization ?? null;
   const root = roots.data?.roots?.[0] ?? null;
   const section = view.name === "add-account" ? "accounts" : view.name === "policy-type" ? "policies" : view.name;
 

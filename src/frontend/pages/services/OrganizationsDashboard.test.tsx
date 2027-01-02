@@ -13,7 +13,7 @@ const m = vi.hoisted(() => ({
 
 vi.mock("../../hooks/useOrganizations", () => ({
   useOrg: () => m.org(),
-  useOrgRoots: () => m.roots(),
+  useOrgRoots: (hasOrganization: boolean) => m.roots(hasOrganization),
   useCreateOrg: () => ({ mutateAsync: m.createOrg, isPending: false }),
 }));
 vi.mock("../../components/Toast", () => ({ useToast: () => ({ showToast: m.toast }) }));
@@ -72,6 +72,7 @@ describe("OrganizationsDashboard", () => {
   it("shows the intro page without an organization and creates one", async () => {
     m.org.mockReturnValue({ data: { organization: null }, isLoading: false });
     render(<OrganizationsDashboard />);
+    expect(m.roots).toHaveBeenCalledWith(false);
     expect(m.nav.current.footer).toBeUndefined();
     expect(crumbTexts()).toEqual(["Dashboard", "AWS Organizations"]);
     fireEvent.click(screen.getByText("get-started"));
