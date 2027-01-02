@@ -277,3 +277,24 @@ describe("Macie2Dashboard — organization tab", () => {
     await waitFor(() => expect(dlg2.className).toContain("hidden"));
   });
 });
+
+describe("Macie2Dashboard — before Macie is set up", () => {
+  it("shows why members and the org configuration are unavailable", async () => {
+    const user = userEvent.setup();
+    mockHooks.useMcMembers.mockReturnValue({
+      ...listQuery("members", []),
+      data: { members: [], unavailable: "Macie is off" },
+    });
+    mockHooks.useMcOrgConfiguration.mockReturnValue({
+      data: { autoEnable: false, unavailable: "Not the administrator" },
+      isLoading: false,
+    });
+    render(<Macie2Dashboard />, { wrapper: createWrapper() });
+    await user.click(screen.getByRole("tab", { name: /^Members/ }));
+    expect(await screen.findByText("Macie is off")).toBeTruthy();
+    await user.click(screen.getByRole("tab", { name: /^Organization/ }));
+    expect(await screen.findByText("Not the administrator")).toBeTruthy();
+    const update = screen.getByRole("button", { name: /Update configuration/i }) as HTMLButtonElement;
+    expect(update.disabled).toBe(true);
+  });
+});

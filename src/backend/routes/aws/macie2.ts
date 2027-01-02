@@ -17,6 +17,12 @@ import {
 const router = new Hono();
 const getClient = () => create(Macie2Client);
 
+// Floci refuses these calls until Macie is set up. The page shows the reason instead of an error.
+function setupNeeded(err: any): string {
+  if (err?.name === "ResourceNotFoundException" || err?.name === "AccessDeniedException") return err.message;
+  throw err;
+}
+
 // ── Session ──────────────────────────────────────────────
 
 router.get("/session", async (c: Context) => {
@@ -57,8 +63,12 @@ router.post("/organization/admins/enable", async (c: Context) => {
 // ── Organization configuration ───────────────────────────
 
 router.get("/organization/configuration", async (c: Context) => {
-  const result: any = await getClient().send(new DescribeOrganizationConfigurationCommand({}));
-  return c.json({ autoEnable: result.autoEnable ?? false });
+  try {
+    const result: any = await getClient().send(new DescribeOrganizationConfigurationCommand({}));
+    return c.json({ autoEnable: result.autoEnable ?? false });
+  } catch (err: any) {
+    return c.json({ autoEnable: false, unavailable: setupNeeded(err) });
+  }
 });
 
 router.patch("/organization/configuration", async (c: Context) => {
@@ -75,16 +85,20 @@ router.patch("/organization/configuration", async (c: Context) => {
 
 router.get("/members", async (c: Context) => {
   const onlyAssociated = c.req.query("onlyAssociated");
-  // SDK 3.1146 types onlyAssociated as string; the runtime serializes either way.
-  const result: any = await getClient().send(
-    new ListMembersCommand({
-      onlyAssociated: onlyAssociated === "true" ? "true" : undefined,
-    } as any)
-  );
-  return c.json({
-    members: result.members || [],
-    nextToken: result.nextToken,
-  });
+  try {
+    // SDK 3.1146 types onlyAssociated as string; the runtime serializes either way.
+    const result: any = await getClient().send(
+      new ListMembersCommand({
+        onlyAssociated: onlyAssociated === "true" ? "true" : undefined,
+      } as any)
+    );
+    return c.json({
+      members: result.members || [],
+      nextToken: result.nextToken,
+    });
+  } catch (err: any) {
+    return c.json({ members: [], unavailable: setupNeeded(err) });
+  }
 });
 
 router.post("/members", async (c: Context) => {

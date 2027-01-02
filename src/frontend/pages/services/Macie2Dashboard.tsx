@@ -114,20 +114,25 @@ export default function Macie2Dashboard() {
             id: "members",
             label: `Members (${members.length})`,
             content: (
-              <ResourceTable
-                resourceName="member"
-                headerTitle="Member accounts"
-                items={members}
-                loading={membersQuery.isLoading}
-                onCreate={() => setShowAddMember(true)}
-                onRefresh={membersQuery.refetch}
-                columns={[
-                  { id: "account", header: "Account ID", cell: (m: McMember) => m.accountId },
-                  { id: "email", header: "Email", cell: (m: McMember) => m.email },
-                  { id: "status", header: "Relationship", cell: (m: McMember) => m.relationshipStatus },
-                  { id: "admin", header: "Administrator", cell: (m: McMember) => m.administratorAccountId },
-                ]}
-              />
+              <SpaceBetween size="m">
+                {membersQuery.data?.unavailable && (
+                  <Alert type="info">{membersQuery.data.unavailable}</Alert>
+                )}
+                <ResourceTable
+                  resourceName="member"
+                  headerTitle="Member accounts"
+                  items={members}
+                  loading={membersQuery.isLoading}
+                  onCreate={() => setShowAddMember(true)}
+                  onRefresh={membersQuery.refetch}
+                  columns={[
+                    { id: "account", header: "Account ID", cell: (m: McMember) => m.accountId },
+                    { id: "email", header: "Email", cell: (m: McMember) => m.email },
+                    { id: "status", header: "Relationship", cell: (m: McMember) => m.relationshipStatus },
+                    { id: "admin", header: "Administrator", cell: (m: McMember) => m.administratorAccountId },
+                  ]}
+                />
+              </SpaceBetween>
             ),
           },
           {
@@ -151,6 +156,8 @@ export default function Macie2Dashboard() {
                   <SpaceBetween size="m">
                     {orgConfigQuery.isLoading ? (
                       <Box>Loading…</Box>
+                    ) : orgConfigQuery.data?.unavailable ? (
+                      <Alert type="info">{orgConfigQuery.data.unavailable}</Alert>
                     ) : (
                       <Box>
                         Auto-enable member accounts:{" "}
@@ -161,6 +168,7 @@ export default function Macie2Dashboard() {
                       Auto-enable
                     </Toggle>
                     <Button
+                      disabled={!!orgConfigQuery.data?.unavailable}
                       loading={updateOrgConfig.isPending}
                       onClick={() =>
                         wrap(

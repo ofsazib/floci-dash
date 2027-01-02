@@ -226,3 +226,20 @@ describe("members", () => {
     expect(cmd.tags).toBeUndefined();
   });
 });
+
+describe("before Macie is set up", () => {
+  it.each([
+    ["/members", "ResourceNotFoundException", { members: [] }],
+    ["/organization/configuration", "AccessDeniedException", { autoEnable: false }],
+  ])("%s returns the reason instead of failing", async (path, name, empty) => {
+    mockSend.mockRejectedValueOnce(Object.assign(new Error("not set up"), { name }));
+    const res = await get(path);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ...empty, unavailable: "not set up" });
+  });
+
+  it.each(["/members", "/organization/configuration"])("%s still fails on other errors", async (path) => {
+    mockSend.mockRejectedValueOnce(Object.assign(new Error("boom"), { name: "ServiceError" }));
+    expect((await get(path)).status).toBe(500);
+  });
+});
