@@ -479,3 +479,29 @@ describe("SecurityHubDashboard — toggles and modal dismissals", () => {
     await openAndCloseByCancelAndEscape(user, /Create configuration policy/i, "Create configuration policy");
   });
 });
+
+describe("SecurityHubDashboard — before Security Hub is set up", () => {
+  it("shows why each part is unavailable", async () => {
+    const user = userEvent.setup();
+    mockHooks.useShAdminAccounts.mockReturnValue({
+      ...listQuery("adminAccounts", []),
+      data: { adminAccounts: [], unavailable: "No organization" },
+    });
+    mockHooks.useShOrgConfiguration.mockReturnValue({
+      data: { autoEnable: false, organizationConfiguration: null, unavailable: "Not the administrator" },
+      isLoading: false,
+    });
+    mockHooks.useShPolicies.mockReturnValue({
+      ...listQuery("configurationPolicySummaries", []),
+      data: { configurationPolicySummaries: [], unavailable: "Security Hub is off" },
+    });
+    render(<SecurityHubDashboard />, { wrapper: createWrapper() });
+    await user.click(screen.getByRole("tab", { name: /^Organization/ }));
+    expect(await screen.findByText("No organization")).toBeTruthy();
+    expect(screen.getByText("Not the administrator")).toBeTruthy();
+    const update = screen.getByRole("button", { name: /Update configuration/i }) as HTMLButtonElement;
+    expect(update.disabled).toBe(true);
+    await user.click(screen.getByRole("tab", { name: /^Configuration policies/ }));
+    expect(await screen.findByText("Security Hub is off")).toBeTruthy();
+  });
+});

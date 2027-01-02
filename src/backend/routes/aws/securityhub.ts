@@ -44,6 +44,12 @@ function camelize(value: any): any {
   return value;
 }
 
+// Floci refuses these calls until Security Hub is set up. The page shows the reason instead of an error.
+function setupNeeded(err: any): string {
+  if (err?.name === "ResourceNotFoundException" || err?.name === "InvalidAccessException") return err.message;
+  throw err;
+}
+
 // ── Hub ──────────────────────────────────────────────────
 
 router.get("/hub", async (c: Context) => {
@@ -84,13 +90,17 @@ router.patch("/hub", async (c: Context) => {
 // ── Organization admin ───────────────────────────────────
 
 router.get("/organization/admins", async (c: Context) => {
-  const result: any = camelize(
-    await getClient().send(new ListOrganizationAdminAccountsCommand({}))
-  );
-  return c.json({
-    adminAccounts: result.adminAccounts || [],
-    feature: result.feature,
-  });
+  try {
+    const result: any = camelize(
+      await getClient().send(new ListOrganizationAdminAccountsCommand({}))
+    );
+    return c.json({
+      adminAccounts: result.adminAccounts || [],
+      feature: result.feature,
+    });
+  } catch (err: any) {
+    return c.json({ adminAccounts: [], unavailable: setupNeeded(err) });
+  }
 });
 
 router.post("/organization/admins/enable", async (c: Context) => {
@@ -110,14 +120,18 @@ router.post("/organization/admins/enable", async (c: Context) => {
 // ── Organization configuration ───────────────────────────
 
 router.get("/organization/configuration", async (c: Context) => {
-  const result: any = camelize(
-    await getClient().send(new DescribeOrganizationConfigurationCommand({}))
-  );
-  return c.json({
-    autoEnable: result.autoEnable ?? false,
-    autoEnableStandards: result.autoEnableStandards,
-    organizationConfiguration: result.organizationConfiguration || null,
-  });
+  try {
+    const result: any = camelize(
+      await getClient().send(new DescribeOrganizationConfigurationCommand({}))
+    );
+    return c.json({
+      autoEnable: result.autoEnable ?? false,
+      autoEnableStandards: result.autoEnableStandards,
+      organizationConfiguration: result.organizationConfiguration || null,
+    });
+  } catch (err: any) {
+    return c.json({ autoEnable: false, organizationConfiguration: null, unavailable: setupNeeded(err) });
+  }
 });
 
 router.post("/organization/configuration", async (c: Context) => {
@@ -201,11 +215,15 @@ router.patch("/finding-aggregators", async (c: Context) => {
 // ── Configuration policies ───────────────────────────────
 
 router.get("/configuration-policies", async (c: Context) => {
-  const result: any = camelize(await getClient().send(new ListConfigurationPoliciesCommand({})));
-  return c.json({
-    configurationPolicySummaries: result.configurationPolicySummaries || [],
-    nextToken: result.nextToken,
-  });
+  try {
+    const result: any = camelize(await getClient().send(new ListConfigurationPoliciesCommand({})));
+    return c.json({
+      configurationPolicySummaries: result.configurationPolicySummaries || [],
+      nextToken: result.nextToken,
+    });
+  } catch (err: any) {
+    return c.json({ configurationPolicySummaries: [], unavailable: setupNeeded(err) });
+  }
 });
 
 router.post("/configuration-policies", async (c: Context) => {
@@ -340,13 +358,17 @@ router.post("/associations/disassociate", async (c: Context) => {
 });
 
 router.post("/associations/list", async (c: Context) => {
-  const result: any = camelize(
-    await getClient().send(new ListConfigurationPolicyAssociationsCommand({}))
-  );
-  return c.json({
-    configurationPolicyAssociationSummaries: result.configurationPolicyAssociationSummaries || [],
-    nextToken: result.nextToken,
-  });
+  try {
+    const result: any = camelize(
+      await getClient().send(new ListConfigurationPolicyAssociationsCommand({}))
+    );
+    return c.json({
+      configurationPolicyAssociationSummaries: result.configurationPolicyAssociationSummaries || [],
+      nextToken: result.nextToken,
+    });
+  } catch (err: any) {
+    return c.json({ configurationPolicyAssociationSummaries: [], unavailable: setupNeeded(err) });
+  }
 });
 
 export default router;
