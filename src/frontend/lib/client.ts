@@ -7,7 +7,7 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({ message: res.statusText }));
-    const error = new Error(err.message || `API ${res.status}`);
+    const error = new Error(err.message || err.error || `API ${res.status}`);
     reportError(error, path);
     throw error;
   }
