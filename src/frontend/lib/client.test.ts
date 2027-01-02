@@ -41,6 +41,11 @@ describe("api", () => {
     await expect(api("/fail")).rejects.toThrow("Bad request");
   });
 
+  it("uses the error field that the backend sends", async () => {
+    mockFetch(new Response(JSON.stringify({ error: "name is required" }), { status: 400 }));
+    await expect(api("/fail")).rejects.toThrow("name is required");
+  });
+
   it("falls back to statusText when body is not JSON", async () => {
     mockFetch(new Response("plain text", { status: 500, statusText: "Internal Server Error" }));
     await expect(api("/fail")).rejects.toThrow("Internal Server Error");
