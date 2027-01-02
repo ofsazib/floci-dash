@@ -17,7 +17,7 @@ export function useI2DelegatedAdmins() {
   return useQuery({
     queryKey: ["aws", "inspector2", "delegated-admins"],
     queryFn: () =>
-      api<{ delegatedAdminAccounts: I2DelegatedAdmin[]; total: number }>(
+      api<{ delegatedAdminAccounts: I2DelegatedAdmin[]; total: number; unavailable?: string }>(
         "/aws/inspector2/delegated-admins"
       ),
   });
@@ -31,8 +31,7 @@ export function useI2EnableDelegatedAdmin() {
         "/aws/inspector2/delegated-admins/enable",
         { method: "POST", body: JSON.stringify({ accountId }) }
       ),
-    onSuccess: () =>
-      qc.invalidateQueries({ queryKey: ["aws", "inspector2", "delegated-admins"] }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["aws", "inspector2"] }),
   });
 }
 
@@ -44,8 +43,7 @@ export function useI2DisableDelegatedAdmin() {
         "/aws/inspector2/delegated-admins/disable",
         { method: "POST", body: JSON.stringify({ accountId }) }
       ),
-    onSuccess: () =>
-      qc.invalidateQueries({ queryKey: ["aws", "inspector2", "delegated-admins"] }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["aws", "inspector2"] }),
   });
 }
 
@@ -78,7 +76,7 @@ export function useI2OrgConfiguration() {
   return useQuery({
     queryKey: ["aws", "inspector2", "org-configuration"],
     queryFn: () =>
-      api<{ organizationConfiguration: Record<string, boolean> | null }>(
+      api<{ organizationConfiguration: Record<string, boolean> | null; unavailable?: string }>(
         "/aws/inspector2/organization-configuration"
       ),
   });

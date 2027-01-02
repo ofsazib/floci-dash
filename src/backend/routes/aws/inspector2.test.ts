@@ -192,3 +192,22 @@ describe("organization configuration", () => {
     expect((await put("/organization-configuration", {})).status).toBe(400);
   });
 });
+
+describe("before Inspector is set up", () => {
+  it.each([
+    ["/delegated-admins", { delegatedAdminAccounts: [], total: 0 }],
+    ["/organization-configuration", { organizationConfiguration: null }],
+  ])("%s returns the reason instead of failing", async (path, empty) => {
+    mockSend.mockRejectedValueOnce(
+      Object.assign(new Error("not set up"), { name: "AccessDeniedException" })
+    );
+    const res = await get(path);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ...empty, unavailable: "not set up" });
+  });
+
+  it.each(["/delegated-admins", "/organization-configuration"])("%s still fails on other errors", async (path) => {
+    mockSend.mockRejectedValueOnce(Object.assign(new Error("boom"), { name: "ServiceError" }));
+    expect((await get(path)).status).toBe(500);
+  });
+});

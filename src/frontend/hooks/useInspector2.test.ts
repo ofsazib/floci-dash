@@ -113,3 +113,20 @@ describe("useI2UpdateOrgConfiguration", () => {
     });
   });
 });
+
+describe("after changing the delegated administrator", () => {
+  it.each([
+    ["enabling", useI2EnableDelegatedAdmin],
+    ["disabling", useI2DisableDelegatedAdmin],
+  ])("loads the org configuration again after %s", async (_change, useChange) => {
+    mockApi.mockResolvedValue({});
+    const { result } = renderHook(
+      () => ({ config: useI2OrgConfiguration(), change: useChange() }),
+      { wrapper: createWrapper() }
+    );
+    await waitFor(() => expect(result.current.config.isSuccess).toBe(true));
+    mockApi.mockClear();
+    await result.current.change.mutateAsync("000000000000");
+    await waitFor(() => expect(mockApi).toHaveBeenCalledWith("/aws/inspector2/organization-configuration"));
+  });
+});
